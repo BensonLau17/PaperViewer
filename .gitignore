@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 打包产物
+*.tar.gz
+*.deb
+
+# 测试样本（体积大，不入库）
+tests/samples/
+tests/_work/
+*.pdf
+*.epub
+*.mobi
+*.azw3
+*.chm
+
+# 系统/编辑器
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

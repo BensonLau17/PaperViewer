@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=PaperViewer
+Name[zh_CN]=PaperViewer 电子书阅读器
+GenericName=E-book Reader
+GenericName[zh_CN]=电子书阅读器
+Comment=Read PDF, EPUB, MOBI, AZW3 and CHM documents
+Comment[zh_CN]=阅读 PDF、EPUB、MOBI、AZW3 与 CHM 文档
+Exec=paperviewer %f
+Icon=paperviewer
+Terminal=false
+Categories=Office;Viewer;Qt;
+MimeType=application/pdf;application/epub+zip;application/x-mobipocket-ebook;application/vnd.amazon.ebook;application/vnd.ms-htmlhelp;application/x-chm;
+Keywords=pdf;epub;mobi;azw3;chm;ebook;reader;
+StartupNotify=true
+StartupWMClass=PaperViewer
