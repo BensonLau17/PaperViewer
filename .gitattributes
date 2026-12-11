@@ -1,0 +1,11 @@
+# 统一 LF：仓库面向 Linux，CRLF 会让 shell 脚本与部分工具失效。
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.epub binary
+*.pdf binary
+*.mobi binary
+*.azw3 binary
+*.chm binary
+*.tar.gz binary
+*.deb binary
