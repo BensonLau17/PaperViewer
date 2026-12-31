@@ -170,6 +170,10 @@ def load_epub(path, workdir):
     out = os.path.join(workdir, "epub")
     os.makedirs(out, exist_ok=True)
     with zipfile.ZipFile(path) as z:
+        infos = z.infolist()
+        if (len(infos) > 20000 or
+                sum(i.file_size for i in infos) > 512 * 1024 * 1024):
+            raise RuntimeError("EPUB 解压后过大，拒绝展开")
         z.extractall(out)
 
     opf_rel, opf_dir = _opf_location(out)
@@ -379,7 +383,7 @@ def load_chm(path, workdir):
     if not seven:
         raise RuntimeError("需要 7z（p7zip-full / 7zip）来解包 CHM")
 
-    r = subprocess.run([seven, "x", "-y", "-o" + out, path],
+    r = subprocess.run([seven, "x", "-y", "-o" + out, "--", path],
                        capture_output=True, text=True)
     if r.returncode != 0 and not os.listdir(out):
         raise RuntimeError("7z 解包失败：\n" + (r.stderr or r.stdout)[-800:])
@@ -447,6 +451,8 @@ def load_chm(path, workdir):
                     except ValueError:
                         continue
                     r_ = r_.replace("\\", "/")
+                    if r_.startswith("..") or os.path.isabs(r_):
+                        continue
                     if os.path.exists(os.path.join(out, r_)):
                         rel = r_
                         break
@@ -521,7 +527,7 @@ class PdfBook(Book):
             except Exception:
                 self.doc = None
         if self.doc is None:
-            raise RuntimeError("无法打开 PDF：缺少 PyMuPDF 或 pypdfium2")
+            raise RuntimeError("无法打开 PDF：文件无法解析（可能已损坏），或缺少 PyMuPDF / pypdfium2")
 
         try:
             self.page_count = len(self.doc)

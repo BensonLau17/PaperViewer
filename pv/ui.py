@@ -370,6 +370,7 @@ class BookView(QWidget):
 
     def _on_web_loaded(self, ok):
         if not ok:
+            self._paging = False
             self.statusMessage.emit("页面加载失败", 4000)
             return
         # 刚加载完时忽略滚动探测，避免把初始位置误判成用户滚动。
@@ -390,7 +391,7 @@ class BookView(QWidget):
         self.web.page().runJavaScript(_JS_PROBE, self._on_probe)
 
     def _on_probe(self, info):
-        if not isinstance(info, dict):
+        if self.book is None or not isinstance(info, dict):
             return
         try:
             top = float(info.get("top", 0))
@@ -478,11 +479,13 @@ class BookView(QWidget):
         if not text or self.book is None:
             return
         if isinstance(self.book, PdfBook):
+            if self.book.engine != "pymupdf":
+                self.statusMessage.emit("当前 PDF 引擎不支持文字搜索", 4000)
+                return
             hits = []
             try:
                 for i in range(self.book.page_count):
-                    page = self.book.doc[i]
-                    if self.book.engine == "pymupdf" and page.search_for(text):
+                    if self.book.doc[i].search_for(text):
                         hits.append(i)
             except Exception:
                 pass
@@ -533,7 +536,6 @@ class ShelfPage(QWidget):
             "还没有阅读记录。\n\n点击工具栏的「打开」选择一本书，"
             "或者在命令行传入文件路径。")
         self.empty_label.setAlignment(Qt.AlignCenter)
-        self.empty_label.setStyleSheet("color: palette(mid);")
         lay.addWidget(self.empty_label, 1)
 
         self.refresh()
@@ -733,8 +735,9 @@ class MainWindow(QMainWindow):
 
     def open_file(self, path):
         path = os.path.abspath(path)
-        if not os.path.exists(path):
-            QMessageBox.warning(self, "PaperViewer", "文件不存在：\n%s" % path)
+        if not os.path.isfile(path):
+            QMessageBox.warning(self, "PaperViewer",
+                                "文件不存在或不是普通文件：\n%s" % path)
             return
 
         # 已经打开的书直接切到对应标签页，不重复解析。

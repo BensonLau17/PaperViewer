@@ -77,6 +77,8 @@ class MobiHeader:
         self.encryption = struct.unpack_from(">H", d, 12)[0]
 
         self.has_mobi = d[16:20] == b"MOBI"
+        if self.has_mobi and len(d) < 16 + 0x74:
+            raise MobiError("MOBI 头过短")
         if not self.has_mobi:
             # 纯 PalmDOC 文本
             self.header_length = 0
@@ -110,7 +112,7 @@ class MobiHeader:
         if not self.has_mobi or not (self.exth_flags & 0x40):
             return {}
         off = 16 + self.header_length
-        if rec0[off:off + 4] != b"EXTH":
+        if off + 12 > len(rec0) or rec0[off:off + 4] != b"EXTH":
             return {}
         _hlen, count = struct.unpack_from(">II", rec0, off + 4)
         p = off + 12
@@ -188,9 +190,11 @@ class HuffReader:
             self._load_cdic(cdic)
 
     def _load_huff(self, huff):
-        if huff[0:8] != b"HUFF\x00\x00\x00\x18":
+        if len(huff) < 16 or huff[0:8] != b"HUFF\x00\x00\x00\x18":
             raise MobiError("HUFF 头非法")
         off1, off2 = struct.unpack_from(">LL", huff, 8)
+        if off1 + 1024 > len(huff) or off2 + 256 > len(huff):
+            raise MobiError("HUFF 表越界")
 
         dict1 = []
         for v in struct.unpack_from(">256L", huff, off1):
@@ -214,16 +218,21 @@ class HuffReader:
         self.maxcode = tuple(maxcode)
 
     def _load_cdic(self, cdic):
-        if cdic[0:8] != b"CDIC\x00\x00\x00\x10":
+        if len(cdic) < 16 or cdic[0:8] != b"CDIC\x00\x00\x00\x10":
             raise MobiError("CDIC 头非法")
         phrases, bits = struct.unpack_from(">LL", cdic, 8)
-        n = min(1 << bits, phrases - len(self.dictionary))
+        n = min((1 << bits) if bits < 32 else phrases,
+                phrases - len(self.dictionary))
+        if n < 0 or 16 + 2 * n > len(cdic):
+            raise MobiError("CDIC 表越界")
         for off in struct.unpack_from(">%dH" % n, cdic, 16):
+            if 16 + off + 2 > len(cdic):
+                raise MobiError("CDIC 词条越界")
             blen = struct.unpack_from(">H", cdic, 16 + off)[0]
             chunk = cdic[18 + off:18 + off + (blen & 0x7FFF)]
             self.dictionary.append((chunk, blen & 0x8000))
 
-    def unpack(self, data):
+    def unpack(self, data, maxlen=None):
         q = struct.Struct(">Q").unpack_from
         bitsleft = len(data) * 8
         buf = data + b"\x00" * 8
@@ -231,6 +240,7 @@ class HuffReader:
         x = q(buf, pos)[0]
         n = 32
         s = []
+        total = 0
         while True:
             if n <= 0:
                 pos += 4
@@ -251,14 +261,20 @@ class HuffReader:
                 break
 
             r = (maxcode - code) >> (32 - codelen)
-            if r >= len(self.dictionary):
+            if r < 0 or r >= len(self.dictionary):
                 raise MobiError("CDIC 索引越界")
-            chunk, flag = self.dictionary[r]
+            entry = self.dictionary[r]
+            if entry is None:
+                raise MobiError("CDIC 词条循环引用")
+            chunk, flag = entry
             if not flag:
                 self.dictionary[r] = None
-                chunk = self.unpack(chunk)
+                chunk = self.unpack(chunk, maxlen)
                 self.dictionary[r] = (chunk, 1)
             s.append(chunk)
+            total += len(chunk)
+            if maxlen is not None and total >= maxlen:
+                break
         return b"".join(s)
 
 
@@ -404,7 +420,7 @@ class MobiBook:
             hc = hdr.huffman_record_count or 1
             huffs = [pdb.record(ho + i) for i in range(hc)]
             reader = HuffReader(huffs)
-            unpack = reader.unpack
+            unpack = lambda b: reader.unpack(b, rec_size)
         else:
             raise MobiError("不支持的压缩类型：%d" % hdr.compression)
 

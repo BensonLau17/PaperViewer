@@ -48,23 +48,35 @@ class History(object):
             p = it.get("path")
             if not isinstance(p, str) or not p:
                 continue
+            try:
+                position = int(it.get("position") or 0)
+                opened = float(it.get("opened") or 0)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if not 0 <= opened <= 4e9:
+                opened = 0.0
+            title = it.get("title")
+            kind = it.get("kind")
             self.entries.append({
                 "path": p,
-                "title": it.get("title") or os.path.basename(p),
-                "kind": it.get("kind") or "",
-                "position": int(it.get("position") or 0),
-                "opened": float(it.get("opened") or 0),
+                "title": (title if isinstance(title, str) and title
+                          else os.path.basename(p)),
+                "kind": kind if isinstance(kind, str) else "",
+                "position": position,
+                "opened": opened,
             })
         self._sort()
 
     def save(self):
         d = os.path.dirname(self.path)
+        tmp = self.path + ".tmp"
         try:
             if d:
                 os.makedirs(d, exist_ok=True)
-            with open(self.path, "w", encoding="utf-8") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump({"version": 1, "books": self.entries},
                           f, ensure_ascii=False, indent=2)
+            os.replace(tmp, self.path)
         except OSError:
             # 历史写不进去不影响阅读，静默忽略。
             pass

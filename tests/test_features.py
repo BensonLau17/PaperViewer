@@ -72,6 +72,10 @@ with open(tmp_hist, "w") as f:
     f.write("{ 不是 JSON")
 h3 = History(tmp_hist)
 ok(len(h3.entries) == 0, "损坏文件不崩溃且视为空")
+with open(tmp_hist, "w", encoding="utf-8") as f:
+    f.write('{"books":[{"path":"/x.pdf","position":"abc","opened":"zz"}]}')
+h4 = History(tmp_hist)
+ok(len(h4.entries) == 0, "字段类型损坏不崩溃且跳过该条")
 
 print("=== 2. 窗口与书架 ===")
 win = MainWindow()
