@@ -59,7 +59,7 @@ def main():
     app.setApplicationName("PaperViewer")
     app.setApplicationVersion(pv.__version__)
     app.setApplicationDisplayName("PaperViewer")
-    app.setOrganizationName("ScienceLinux")
+    app.setOrganizationName("DarkBlueLinux")
     app.setWindowIcon(_load_icon())
 
     from pv.ui import MainWindow
