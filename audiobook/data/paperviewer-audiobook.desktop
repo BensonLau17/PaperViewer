@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=PaperViewer Audiobook
+Name[zh_CN]=PaperViewer 有声书
+GenericName=E-book Reader with Offline TTS
+GenericName[zh_CN]=离线情感朗读电子书阅读器
+Comment=Read PDF, EPUB, MOBI, AZW3 and CHM aloud with an offline neural TTS
+Comment[zh_CN]=在 PaperViewer 里用离线神经网络 TTS 有感情地朗读 PDF / EPUB / MOBI / AZW3 / CHM
+Exec=paperviewer-audiobook %f
+Icon=paperviewer-audiobook
+Terminal=false
+Categories=Office;Viewer;AudioVideo;Qt;
+MimeType=application/pdf;application/epub+zip;application/x-mobipocket-ebook;application/vnd.amazon.ebook;application/vnd.ms-htmlhelp;application/x-chm;
+Keywords=pdf;epub;mobi;azw3;chm;ebook;reader;audiobook;tts;speech;有声书;朗读;语音;
+StartupNotify=true
+StartupWMClass=paperviewer-audiobook
