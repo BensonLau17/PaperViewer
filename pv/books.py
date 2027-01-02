@@ -106,10 +106,16 @@ def _parse_opf(opf_path):
 
     def tagname(el):
         t = el.tag
+        # root.iter() 也会产出 XML 注释 / 处理指令节点，它们的 tag 不是字符串
+        # （lxml 中是工厂函数），不能做 "}" in t，直接跳过。
+        if not isinstance(t, str):
+            return ""
         return t.split("}")[-1] if "}" in t else t
 
     for el in root.iter():
         n = tagname(el)
+        if not n:
+            continue
         if n == "item":
             iid = el.get("id")
             href = el.get("href")
